@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Watchtower</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="defence.css">
+<link rel="stylesheet" href="hardware.css">
+<script defer src="icons.js"></script>
+<script defer src="defence.js"></script>
+<script defer src="coverage.js"></script>
+<script defer src="hardware.js"></script>
+<link rel="stylesheet" href="pulse.css">
+<script defer src="pulse.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<aside>
+  <div class="wordmark">
+    <svg width="33" height="36" viewBox="0 0 36 39" fill="none" aria-hidden="true">
+      <path d="M18 2 33 8v11c0 8-8 14-15 18C11 33 3 27 3 19V8z" fill="#122e32" stroke="#4ee1b1" stroke-width="2.4" stroke-linejoin="round"/>
+      <path d="m8 17 10-7 10 7-10 7z" stroke="#4ee1b1" stroke-width="2.3" stroke-linejoin="round"/>
+      <circle cx="18" cy="17" r="3" fill="#4ee1b1"/>
+    </svg>Watchtower
+  </div>
+  <nav id="menu"></nav>
+  <div class="sidebottom">
+    <button id="coverage" data-go="health"></button>
+    <div class="device" id="device"></div>
+  </div>
+</aside>
+<div class="right">
+  <header>
+    <button id="menu-btn" class="iconbtn" data-action="sidebar" title="Toggle navigation"></button>
+    <div class="crumb"><span id="section"></span><span id="crumb"></span></div>
+    <div class="tools">
+      <button class="pill blue" data-action="handover" id="companion" hidden>Companion</button>
+      <span id="status" class="live">Starting</span>
+      <time id="clock"></time>
+      <button class="iconbtn" id="pause" data-action="pause" title="Pause this display. Monitoring continues."></button>
+      <button class="iconbtn" id="pin" data-action="pin" title="Keep this window on top"></button>
+      <button class="iconbtn" id="tray" data-action="tray" title="Hide dashboard in the system tray"></button>
+      <button class="iconbtn" id="layout" data-action="layout" title="Save open views, positions and pins for the next launch"></button>
+      <button class="btn" id="pop" data-action="pop" title="Open this view in another window"></button>
+    </div>
+  </header>
+  <div id="warning" hidden></div>
+  <main>
+    <div class="heading"><div><h1></h1><p id="desc"></p></div><div id="actions"></div></div>
+    <div id="content"><div class="notice">Connecting to local sensors…</div></div>
+  </main>
+</div>
+<dialog id="detail"></dialog>
+<div id="tip" hidden></div><div id="toast" hidden role="status"></div>
+</body>
+</html>

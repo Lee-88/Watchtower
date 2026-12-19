@@ -1,0 +1,92 @@
+/* Companion, defence and advisory views share the original desktop palette. */
+#companion{font-size:12px;margin-right:10px;color:#98c9ff}
+#companion:hover{background:#234266}
+nav button{margin-block:2px;height:clamp(32px,4.25vh,44px)}
+nav .label{margin-top:15px;margin-bottom:7px}
+nav .label:first-child{margin-top:6px}
+.security-split{grid-template-columns:minmax(0,1.68fr) minmax(343px,1fr);align-items:start}
+.safety-summary{display:flex;align-items:center;position:relative;padding:22px 25px;gap:20px;background:radial-gradient(circle at 2% 45%,#103b3894,transparent 310px),var(--panel)}
+.safety-title{flex:1;max-width:820px}
+.safety-title h2{font-size:23px;font-weight:610;letter-spacing:-.55px;margin:3px 0 5px}
+.safety-title .eyebrow{font-size:10.5px;letter-spacing:1.6px;color:#9bb4bb}
+.safety-title p{font-size:13px;color:#b1c1d1;line-height:1.55;max-width:660px}
+.signal-mark{position:relative;display:grid;place-items:center;border:1px solid color-mix(in srgb,currentColor 22%,transparent);width:72px;height:72px;flex:none;border-radius:50%;background:color-mix(in srgb,currentColor 6%,transparent)}
+.signal-mark:before{content:"";position:absolute;inset:6px;border:1px dashed color-mix(in srgb,currentColor 34%, transparent);border-radius:50%}
+.signal-mark .ico{width:34px;height:34px;stroke-width:1.6}
+.statgroup{display:flex;margin-left:auto;gap:0;flex-shrink:0}
+.statgroup button{display:flex;flex-direction:column;gap:3px;align-items:center;border-left:1px solid var(--line);min-width:122px;color:#b3c4d4;font-size:13px}
+.statgroup b{font-size:28px;line-height:1.2;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.statgroup .white{color:var(--white)}
+.quickrow,.checkrow{display:flex;width:100%;align-items:center;gap:12px;border-top:1px solid var(--line);padding:14px 18px;font-size:13.5px}
+.quickrow:hover,.checkrow:hover,.portstats button:hover,tr[data-port]:hover,tr[data-advisory]:hover{background:#182433}
+.quickrow div,.checkrow div{flex:1;min-width:0}
+.quickrow p,.checkrow p,.security-split .inset p,.advisory-layout p,#nvd-result{font-size:12.5px;line-height:1.55;color:#a1b1c6;overflow-wrap:anywhere}
+.quickrow p,.checkrow p{margin-top:3px}
+.checkrow .centericon{color:#a6bcd3;background:#1c2939}
+.quickrow .centericon,.portstats .centericon{background:color-mix(in srgb,currentColor 9%,transparent)}
+.quickrow>.ico,.checkrow>.ico{color:var(--dim);width:15px;height:15px}
+#mini-traffic{display:grid;grid-template-columns:1fr 1fr;margin:2px 18px 15px;gap:16px}
+#mini-traffic>div:last-child{border-left:1px solid var(--line);padding-left:16px}
+#mini-traffic p{font-size:12px}
+#mini-traffic b{display:block;margin-block:3px;font-weight:580;font-size:19px;letter-spacing:-.4px}
+#mini-traffic svg{display:block;width:100%;height:38px}
+#resources{gap:10px;flex-wrap:wrap}
+#resources span:first-child{margin-right:auto}
+.portstats{display:grid;gap:var(--gap);grid-template-columns:repeat(4,minmax(0,1fr))}
+.portstats button{display:flex;gap:11px;align-items:center;padding:16px 17px;color:#b6c7da;font-size:13px}
+.portstats button.chosen{border-color:#397e70;background:#122723}
+.portstats b{margin-left:auto;font-size:22px;color:var(--white);font-variant-numeric:tabular-nums}
+tr[data-port],tr[data-advisory]{cursor:pointer}
+#port-rows{max-height:calc(100vh - 430px);min-height:112px}
+#port-note{line-height:1.55}
+.advisory-layout{align-items:start;grid-template-columns:minmax(0,1.92fr) minmax(350px,1fr)}
+.advisory-layout .controls{padding-top:0}
+.advisory-layout .inset{gap:13px}
+.advisory-layout .row{flex-wrap:wrap}
+.advisory-layout b{color:var(--white)}
+.advisory-layout .cve-search{display:flex;flex-wrap:nowrap}
+#cve{min-width:0;flex:1}
+#nvd-result,#nvd-modal{white-space:pre-line;color:var(--mint);overflow-wrap:anywhere}
+#catalog-date{margin-bottom:9px}
+#catalog-date.gold{color:var(--gold)}
+#issues{overflow-wrap:anywhere}
+#catalog-count{flex-shrink:0}
+#advisory-rows{max-height:calc(100vh - 400px)}
+#advisory-rows td{white-space:normal;word-break:break-word;padding:11px 10px}
+#advisory-rows .mono{white-space:nowrap}
+.empty-feed{min-height:320px;align-content:center;gap:15px}
+.empty-feed>.ico{width:40px;height:40px;color:var(--mint)}
+.empty-feed b{font-size:18px}
+.empty-feed p{max-width:380px}
+.rule{padding:9px 11px;background:#192737;margin:5px 0;border-radius:6px;overflow-wrap:anywhere;font-size:13px}
+.stack>p{margin-top:0}
+@media(min-width:1800px){
+  .quickrow,.checkrow{padding:20px 23px;gap:16px;font-size:16px}
+  .quickrow p,.checkrow p,.security-split .inset p,.advisory-layout p,#nvd-result,.safety-title p,.portstats button{font-size:15px}
+  .safety-summary{padding:26px}
+  .safety-title p{max-width:830px}
+  .safety-title h2{font-size:28px}
+  .safety-title .eyebrow{font-size:12px}
+  .statgroup button{min-width:169px;font-size:15px}
+  .statgroup b{font-size:32px}
+  #mini-traffic svg{height:62px}
+  #mini-traffic b{font-size:24px}
+  #mini-traffic p{font-size:15px}
+  #port-rows{max-height:calc(100vh - 488px)}
+  nav button{height:46px}
+}
+@media(max-height:960px){nav button{height:clamp(30px,3.9vh,37px);margin-block:1px}nav .label{margin-block:13px 5px}.wordmark{height:62px}.sidebottom{padding-top:5px}#coverage{padding:10px}.device{padding-block:12px}}
+@media(max-height:810px){#coverage{display:none}.checkrow,.quickrow{padding-block:11px}}
+@media(max-width:1290px){.checkrow{padding:12px 15px;gap:10px}.portstats button{gap:7px;padding-inline:11px}.statgroup button{min-width:104px}.checkrow .centericon{display:none}}
+@media(max-width:1150px){.statgroup button{min-width:94px}.safety-summary{padding:16px;gap:14px}.portstats .centericon{display:none}.safety-title p{font-size:12.5px}.safety-title h2{font-size:20px}.checkrow>.ico{display:none}.security-split{grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr)}}
+@media(max-width:1010px){.security-split,.advisory-layout{grid-template-columns:1fr}.signal-mark{width:58px;height:58px}.statgroup{display:none}#port-rows{max-height:380px}.portstats button{font-size:12px}.portstats b{font-size:16px}header .crumb{display:none}#advisory-rows{max-height:370px}.checkrow .centericon{display:grid}#clock{margin-inline:8px}.checkrow>.ico{display:block}}
+@media(prefers-reduced-motion:no-preference){.live:before{animation:none}}
+#audit-panel{gap:17px}
+#audit-panel section{padding:13px 15px;background:#0f1721;border:1px solid var(--line);border-radius:9px}
+#audit-panel h3{margin:0;color:var(--white);font-size:14px}
+#audit-panel p{margin-top:6px;line-height:1.5}
+.audit-head,.audit-line,.audit-verify{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.audit-line,.audit-verify{font-size:13px;margin-top:10px;padding-top:9px;border-top:1px solid var(--line)}
+.audit-line small,.audit-verify button{flex:none}
+#audit-panel .audit-verify p,#audit-panel .audit-line p{font-size:12px;margin:0}
+@media(max-width:1090px){#actions{gap:5px}#actions .btn{padding-inline:9px}.audit-verify{flex-wrap:wrap}}
