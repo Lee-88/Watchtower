@@ -114,7 +114,7 @@ internal sealed partial class Desktop
         var hardware=engine.Hardware.Current;
         var pulse=engine.Pulse.Current;
         return new { frame,entries,series,error=engine.Fault,companion=engine.Companion,
-            pulse=q.View=="pulse"?pulse:null, pulseCount=pulse?.Signals.Length??0,
+            cookieNotice=cookies.Attention, pulse=q.View=="pulse"?pulse:null, pulseCount=pulse?.Signals.Length??0,
             hardware=q.View=="hardware"?hardware:null,hardwareWarning=hardware.Warning,
             continuity=q.View=="hardware"?history.RecentGaps(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()):null,
             audit=q.View is "remote" or "health" or "files" or "defence" ? engine.Audit.Current : null,

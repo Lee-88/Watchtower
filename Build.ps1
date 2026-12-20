@@ -12,21 +12,7 @@ $env:DOTNET_NOLOGO = '1'
 $version = ([xml](Get-Content -LiteralPath 'Watchtower.csproj' -Raw)).Project.PropertyGroup.Version
 if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Unexpected build version' }
 $out = Join-Path $PSScriptRoot "dist\Watchtower-$version"
-# Only the explicitly configured maintainer checkout publishes new versions.
-$publishUpdate = $false
-if ((Test-Path -LiteralPath (Join-Path $PSScriptRoot '.git')) -and (Get-Command git -ErrorAction SilentlyContinue)) {
-    $configured = git config --local --get watchtower.publishUpdates
-    if ($configured -eq 'true') {
-        $previousTag = git tag --list "v$version"
-        if ($LASTEXITCODE -ne 0) { throw 'Cannot check release tags.' }
-        if (!$previousTag) {
-            if (Test-Path -LiteralPath $out) { throw 'A release must start with an empty destination. Inspect the previous build directory first.' }
-            $publishUpdate = $true
-            $VerifyDesktop = $true
-            Write-Host "After verification this build will publish v$version to the private Watchtower repository."
-        }
-    }
-}
+# Publishing is a separate, manual step. See docs/Releases.md.
 $sdk = Join-Path $PSScriptRoot '.tools\dotnet\dotnet.exe'
 if ($GetSdk) {
     $info = Invoke-RestMethod 'https://builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/releases.json'
@@ -78,7 +64,14 @@ if(Test-Path -LiteralPath banner.jpeg -PathType Leaf){
     if((Get-Item -LiteralPath banner.jpeg).Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'The banner must be a regular file.'}
     Copy-Item -LiteralPath banner.jpeg -Destination $out -Force
 }
-Copy-Item -LiteralPath README.md,THIRD-PARTY.txt -Destination $out -Force
+foreach ($family in 'Chromium','Firefox') {
+    $extension = Join-Path $out "BrowserLink\$family"
+    New-Item -ItemType Directory -Path $extension -Force | Out-Null
+    $manifest = if ($family -eq 'Firefox') { 'firefox.json' } else { 'manifest.json' }
+    Copy-Item -LiteralPath "BrowserLink\$manifest" -Destination "$extension\manifest.json"
+    Copy-Item -LiteralPath 'BrowserLink\worker.js' -Destination $extension
+}
+Copy-Item -LiteralPath README.md,LICENSE,THIRD-PARTY.txt -Destination $out -Force
 $doc = Join-Path $out 'docs'
 New-Item -ItemType Directory -Path $doc -Force | Out-Null
 Copy-Item -Path 'docs\*.md' -Destination $doc -Force
@@ -86,7 +79,15 @@ Copy-Item -Path 'docs\*.md' -Destination $doc -Force
 $license = Join-Path $out 'notices'
 New-Item -ItemType Directory -Path $license -Force | Out-Null
 $folders = (Get-Content -LiteralPath obj/project.assets.json -Raw | ConvertFrom-Json).packageFolders.PSObject.Properties.Name
-$catalog = (Get-Content -LiteralPath obj/project.assets.json -Raw | ConvertFrom-Json).libraries.PSObject.Properties
+$assets = Get-Content -LiteralPath obj/project.assets.json -Raw | ConvertFrom-Json
+$catalog = @($assets.libraries.PSObject.Properties)
+# Self-contained Windows runtime packs are listed as downloads, separately from the dependency graph.
+foreach ($pack in $assets.project.frameworks.PSObject.Properties.Value.downloadDependencies) {
+    if ($pack.name -notin 'Microsoft.NETCore.App.Runtime.win-x64','Microsoft.WindowsDesktop.App.Runtime.win-x64') { continue }
+    if ($pack.version -notmatch '^\[(\d+\.\d+\.\d+),') { throw "Unexpected runtime pack version for $($pack.name)" }
+    $key = "$($pack.name)/$($Matches[1])"
+    $catalog += [pscustomobject]@{ Name=$key; Value=@{path=$key.ToLowerInvariant()} }
+}
 foreach ($lib in $catalog) {
     if (!$lib.Value.path) { continue }
     foreach ($root in $folders) {
@@ -106,7 +107,3 @@ Get-ChildItem -LiteralPath $out -Recurse -File | Where-Object { $_.FullName -ne 
 $zip = Join-Path $PSScriptRoot "dist\Watchtower-$version-win-x64.zip"
 Compress-Archive -LiteralPath $out -DestinationPath $zip -CompressionLevel Optimal -Force
 Get-FileHash -LiteralPath $zip -Algorithm SHA256
-
-if ($publishUpdate) {
-    & (Join-Path $PSScriptRoot 'Publish.ps1')
-}

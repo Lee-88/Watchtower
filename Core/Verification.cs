@@ -70,6 +70,7 @@ internal sealed partial class Desktop
             File.AppendAllText("artifacts/results.log",state+Environment.NewLine);
             if(await b.ExecuteScriptAsync("Boolean(globalThis.testReady && !globalThis.failures.length && document.querySelector('h1').innerText)")!="true")
                 throw new InvalidOperationException("Dashboard did not render "+view);
+            if(view=="cookies")await CheckCookiePage(b);
             if(view=="pulse")
             {
                 if(await b.ExecuteScriptAsync("""

@@ -24,6 +24,7 @@ const titles={
   overview:['Monitor','Overview','layout-dashboard','Security overview',''],
   defence:['Monitor','Defence centre','shield-check','Defence centre','What Windows allows on this computer and what you can do next.'],
   hardware:['Monitor','Hardware health','hard-drive','Hardware health','Windows reports on drives, hardware faults and unexpected shutdowns. No drive scans or test writes.'],
+  cookies:['Monitor','Cookie monitor','fingerprint','Cookie monitor','Browser profiles, privacy impact and returning trackers · local observations only'],
   pulse:['Monitor','Port activity','radar','Port activity','Incoming activity on this PC · last 15 minutes'],
   ports:['Monitor','Port review','ethernet-port','Port review','See which apps are waiting for connections and what changed. Select a row for a plain-language explanation.'],
   advisories:['Monitor','Advisories','book-open','Security advisories','Check public guidance and plan updates. An advisory does not mean this computer is affected.'],
@@ -82,6 +83,7 @@ function status(){
   $('#coverage').innerHTML=`<div><b>Sensor coverage</b><span class="mono mint">${ok}/${f.health.length}</span></div><div class="railbar"><div style="width:${100*ok/f.health.length}%"></div></div><small>${limited?`<span class="gold">${limited} limited</span> · `:''}${info?info+' info · ':''}${f.health.length-ok-limited-info} off</small>`;
   let w=$('#warning');
   const bad=f.health.find(h=>h.state==='error');
+  $('nav [data-go="cookies"]').classList.toggle('ck-hot',!!currentInfo?.cookieNotice);
   const pulseCount=currentInfo?.pulseCount||0;
   $('nav [data-go="pulse"]').classList.toggle('hw-hot',!!pulseCount);
   const hardware=view!=='hardware' && currentInfo?.hardwareWarning;
@@ -105,8 +107,11 @@ function tick(){
   $('#status').className='live'+(text!=='Live'?' warn':'');
   if(!paused&&frame&&age>15500){let w=$('#warning');w.hidden=false;w.dataset.to='health';w.textContent='Sampling delayed. Last observation at '+stamp(frame.at)+'. Check sensor health.'}
 }
-function navigate(id,filter=''){
+function navigate(id,filter='',restore=null){
   if(!Object.hasOwn(titles,id))return;
+  if(navStarted && !restore && !(view===id&&id==='controls'))navRemember();
+  if(view==='cookies')ckClear();
+  navStarted=true;navScroll=null;
   clearTimeout(searchTimer);generation++;view=id;
   call('view',{view}).catch(e=>toast(e.message,true));
   if(innerWidth<=1040)document.body.classList.add('collapsed');
@@ -118,6 +123,7 @@ function navigate(id,filter=''){
   seconds=id==='traffic'?3600:300;until=0;
   query={view,text:filter,level:'',start:0,end:0,offset:0};
   if(view==='connections')query.level='active';
+  if(restore){query={...restore.query};seconds=restore.seconds;until=restore.until}
   const history=['journal','files','remote','transfers','alerts'].includes(view);
   $('#actions').innerHTML=['traffic','packets','overview'].includes(view)?rangeTabs():view==='controls'?button('save','Save preferences','check','primary'):history?button('export','Export page','download'):'';
   if(['remote','files','health'].includes(view))$('#actions').insertAdjacentHTML('afterbegin',button('audit-details','Check coverage','activity'));
@@ -127,6 +133,8 @@ function navigate(id,filter=''){
   prepareDefence(view);
   if(view==='hardware')prepareHardware();
   if(view==='pulse')preparePulse();
+  if(view==='cookies')prepareCookies();
+  navRestoreFields(restore);navTitle();
   if(paused){paused=false;pauseIcon()}
   refresh(true);
 }
@@ -154,7 +162,7 @@ async function refresh(force=false){
     frame=result.frame;series=result.series||[];entries=result.entries||[];
     if(liveStream.at(-1)?.at!==frame.at)liveStream.push(frame.sample);
     liveStream=liveStream.slice(-60);
-    status();render();
+    status();render();navTitle();if(view!=='cookies')navFinish();
     globalThis.testReady=true;
   }catch(e){if(gen===generation)reportError(e.message)}
   finally{reading=false}
@@ -165,6 +173,7 @@ function render(){
     case 'overview':overview();break;
     case 'defence':renderDefence();break;
     case 'hardware':renderHardware();break;
+    case 'cookies':refreshCookies();break;
     case 'pulse':renderPulse();break;
     case 'ports':renderPorts();break;
     case 'advisories':break;
@@ -505,8 +514,9 @@ function openRow(row){
 function pauseIcon(){
   $('#pause').innerHTML=icon(paused?'play':'pause');$('#pause').title=paused?'Resume display':'Pause this display. Monitoring continues.';
 }
-function resetOffset(){query.offset=0;generation++;refresh(true)}
+function resetOffset(){query.offset=0;navTitle();generation++;refresh(true)}
 async function act(name,b){
+  if(name.startsWith('ck-'))return cookieAction(name,b);
   if(name.startsWith('pa-'))return pulseAction(name,b);
   if(name.startsWith('hw-'))return hardwareAction(name,b);
   switch(name){

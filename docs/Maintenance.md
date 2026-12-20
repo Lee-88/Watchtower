@@ -1,5 +1,11 @@
 # Maintain Watchtower
 
+## Cookie monitor
+
+Review **Browser coverage** after browser updates. A locked or unsupported profile limits visibility. Check watched privacy choices directly with the relevant service. Use **Get tracker list** or **Refresh list** to update the optional domain data manually. See the [cookie guide](Cookies.md) for retention, extension permissions and removal safeguards.
+
+Run `node Tests/CookieWorker.js` to test the add-on against simulated Firefox and Chromium APIs. The saved removal tests use temporary databases. Keep real profiles, exports, local watchlists and downloaded lists out of release archives.
+
 ## Routine checks
 
 Open **Sensor health** daily in the recording copy. Check last observations, audit access, adapter coverage, Defender state, signatures and firewall profile status. Protection checks run about every five minutes or on request under **Defence centre → Check again**. Windows event log subscriptions retry failed channels. Check any queue or tracing loss warnings before relying on chart totals.
@@ -18,7 +24,7 @@ Open **Sensor health** daily in the recording copy. Check last observations, aud
 
 For a selected public address, the **Look up IP registration** button uses the [IANA IPv4](https://data.iana.org/rdap/ipv4.json) or [IPv6](https://data.iana.org/rdap/ipv6.json) bootstrap data to choose a regional registry. Only fixed HTTPS registry origins are allowed. A successful reply is cached in memory for up to six hours. The app performs no bulk lookups. Windows, WebView2, Defender and the build tools have their own network behavior.
 
-## Hardware monitoring in 1.4.0
+## Hardware monitoring
 
 Open **Monitor → Hardware health** for [drive safety steps and Windows event meanings](Hardware.md). **Sensor health → Hardware events** describes the log reader. An active reader can still be reporting serious drive problems.
 
@@ -46,7 +52,7 @@ The script expects a local .NET 10 SDK in .tools or on PATH. If necessary, the f
 .\Build.ps1 -GetSdk -CheckUpdates
 ~~~
 
-Build.ps1 uses a locked NuGet restore, lists known package vulnerabilities including transitive dependencies, runs the release tests, publishes **dist\Watchtower-1.4.0** and creates **dist\Watchtower-1.4.0-win-x64.zip** for this release. It also produces SHA256SUMS.txt for the unpacked application. Compare checksums with a trusted copy. Local checksums alone do not authenticate the publisher.
+Build.ps1 uses a locked NuGet restore, lists known package vulnerabilities including transitive dependencies, runs the release tests, publishes **dist\Watchtower-1.5.0** and creates **dist\Watchtower-1.5.0-win-x64.zip** for this release. It also produces SHA256SUMS.txt for the unpacked application. Compare checksums with a trusted copy. Local checksums alone do not authenticate the publisher.
 
 Audit coverage tests exercise subscription errors, incomplete settings, mock policy reports and log samples. They never request elevation. To validate the optional Windows approval path manually, compare its four time-stamped results with a separate approved auditpol /get query in an English Windows test environment. Check that cancellation leaves event collection active.
 

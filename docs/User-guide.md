@@ -1,5 +1,15 @@
 # Watchtower user guide
 
+## Go back
+
+Use the arrow at the top left of the page, your mouse Back button or **Alt + Left**. Each window remembers its recent views and filters until you close it. Back closes an open details panel first. In **Cookie monitor → Watching**, click **Cookie monitor** in the header to return to your previous list. Returning does not restore a deletion selection.
+
+## Cookie monitor
+
+Open **Monitor → Cookie monitor**. Select a source under **Browser coverage** to inspect its cookies or see why it is unavailable. Select a cookie to review its likely purpose and expiry. Use **Watch changes** to flag a return, or **Remove cookie** to start a confirmed removal.
+
+Hover over a row to select multiple cookies. **Select all** covers the current page only. **Cancel** clears the selection. Review the selected cookies before confirming because removal can sign you out or reset privacy choices. See [Cookie monitoring and live setup](Cookies.md) and [Terms and safety notes](Terms.md).
+
 ## Port activity
 
 Open **Monitor → Port activity** and select **Pop out** for a dedicated window. Choose a service to see sample programs and peer addresses. The chart groups inbound observations in 30-second bars. Local tool names and outbound sweeps no longer trigger port-scan alerts. Select an inbound source to see the ports and any observed connections or network sign-ins. Blank hatched time precedes launch. Service names are suggestions based on port numbers, including FTP on 21 and HTTP on 80. Any program can use these ports.
@@ -88,4 +98,4 @@ The app stores history in **%LOCALAPPDATA%\Watchtower**. SQLite records can incl
 - There is no network-facing dashboard server. The UI is embedded and restricts web navigation. **Look up IP registration** uses IANA and a regional registry only for the selected public IP. Private and special ranges are rejected locally. Data providers receive normal connection metadata. IP registration describes the network allocation. The country field does not establish a person's location.
 - **Controls** lets you request threat-list downloads, a component version check and Microsoft Defender signature updates. Watchtower does not automatically install new application code. The saved comparison, downloaded catalog, settings and layouts persist separately from activity history. More details are in the [maintenance guide](Maintenance.md).
 
-To uninstall, disable sign-in launch in Controls, save, exit and remove the application folder. Remove the account's Watchtower data directory only if you intend to discard history and preferences. Remove any exported copies separately.
+If you enabled live cookies, choose **Disconnect all browsers** and remove the add-on from each browser before uninstalling. To uninstall, disable sign-in launch in Controls, save, exit and remove the application folder. Remove the account's Watchtower data directory only if you intend to discard history and preferences. Remove any exported copies separately.

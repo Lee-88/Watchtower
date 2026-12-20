@@ -18,6 +18,7 @@ internal static partial class Program
     internal static readonly string Release=typeof(Program).Assembly.GetName().Version!.ToString(3);
     static partial void RunDesktop(string[] args)
     {
+        if(CookieBridge.IsHost(args)){CookieBridge.Relay();return;}
         bool verify=false;
 #if DEBUG
         verify = args.Contains("--verify");
@@ -45,7 +46,7 @@ internal static partial class Program
             engine.KeyboardRequested+=on=>app.Dispatcher.InvokeAsync(()=>activity.Configure(on));
             if(engine.Companion)
             {
-                main.View="pulse";
+                main.View=verify?"pulse":"cookies";
                 // WPF rejects a non-activating window that starts maximized.
                 main.WindowState=WindowState.Normal;
                 main.Width=Math.Min(main.Width,SystemParameters.WorkArea.Width);
@@ -117,6 +118,7 @@ internal sealed class PanelWindow : Window
 internal sealed partial class Desktop : IDisposable
 {
     internal const string Home = "https://watchtower.invalid/";
+    readonly CookieMonitor cookies;
     readonly MonitorEngine engine;
     readonly string dir;
     readonly bool verify;
@@ -127,7 +129,7 @@ internal sealed partial class Desktop : IDisposable
     Window? popup;
     bool showingCritical;
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
-    static readonly string[] Views=["overview","defence","hardware","pulse","ports","advisories","connections","traffic","packets","transfers","alerts","remote","files","journal","devices","health","controls"];
+    static readonly string[] Views=["overview","defence","hardware","pulse","cookies","ports","advisories","connections","traffic","packets","transfers","alerts","remote","files","journal","devices","health","controls"];
     bool updating;
 
     public Desktop(string dir, MonitorEngine engine, bool verify)
@@ -135,7 +137,8 @@ internal sealed partial class Desktop : IDisposable
         this.engine=engine;
         this.dir=dir;
         this.verify=verify;
-        foreach(var name in new[] {"index.html","styles.css","app.js","icons.js","defence.js","defence.css","coverage.js","hardware.js","hardware.css","pulse.js","pulse.css"})
+        cookies=new(dir,verify);
+        foreach(var name in new[] {"index.html","styles.css","app.js","icons.js","defence.js","defence.css","coverage.js","hardware.js","hardware.css","pulse.js","pulse.css","navigation.js","selection.js","navigation.css","saved.js","removal.js","cookies.js","cookies.css"})
         {
             using var resource=Assembly.GetExecutingAssembly().GetManifestResourceStream("Watchtower.Web."+name)
                 ?? throw new InvalidDataException("Missing UI resource "+name);
@@ -294,6 +297,56 @@ internal sealed partial class Desktop : IDisposable
         string Str(string name)=>p.GetProperty(name).GetString()!;
         switch(cmd)
         {
+            case "cookieBatch":return await ReviewBatch(w,p);
+            case "cookieBatchState":return cookies.BatchState(Str("store"));
+            case "cookieReviewed":cookies.Acknowledge(p.GetProperty("at").GetInt64());return null;
+            case "cookieSnapshot":return await Task.Run(()=>cookies.Snapshot(Str("store"),p.GetProperty("version").GetInt64()));
+            case "cookieScan":await Task.Run(()=>cookies.Scan(true));return "Browser discovery and disk check complete.";
+            case "cookieWatch":cookies.Watch(Str("store"),Str("key"),p.TryGetProperty("disk",out var diskId)?diskId.GetString():null,p.TryGetProperty("paired",out var paired)?paired.GetString():null);return null;
+            case "cookieRemove":{
+                var target=cookies.Target(Str("store"),Str("key"));
+                var item=target.Row;
+                if(!Yes(w,$"Remove one cookie from {target.Label}?\n\nSite: {item.Domain}\nName: {item.Name}\nContext: {item.Partition}\n\nThis can sign you out or reset consent and opt-out settings. The site can set it again. This cannot be undone."))return "Removal cancelled.";
+                var check=cookies.Target(Str("store"),Str("key"));
+                if(check.Link!=target.Link||!ReferenceEquals(check.Row,item))return "This record changed. Review it again.";
+                return await target.Link.Remove(item.Key);
+            }
+            case "cookieRules":
+                if(!Yes(w,"Download Disconnect’s domain categories from raw.githubusercontent.com? No browser data is sent. The list is licensed CC BY-NC-SA 4.0 for non-commercial use. See the cookie guide for terms."))return "Download cancelled.";
+                return await Task.Run(cookies.RefreshCatalog);
+            case "cookieLink":
+                bool enable=p.GetProperty("enable").GetBoolean();
+                if(!Yes(w,enable?"Allow the browser add-on to connect to Watchtower "+Program.Release+" on this PC? This replaces the connection to any older copy. You will still need to enable the add-on in your browser. No cookies will be removed.":"Disconnect live profiles and remove Watchtower’s per-user messaging registrations? Remove the add-on separately in each browser."))return "No changes made.";
+                cookies.Configure(enable);
+                return enable?"Watchtower is ready. Continue in your browser.":"Browser connection disabled.";
+            case "cookieSetup":
+                return new{enabled=verify||CookieBridge.Enabled(dir),location=verify?"Test path":CookieBridge.Location(Str("family"))};
+            case "cookieCopy":{
+                var family=Str("family");
+                var text=Str("part")=="path"?CookieBridge.Location(family):family switch{
+                    "Edge"=>"edge://extensions/", "Firefox"=>"about:debugging#/runtime/this-firefox",
+                    "Chrome"=>"chrome://extensions/", "Brave"=>"brave://extensions/",
+                    _=>throw new InvalidOperationException("Choose a supported browser.")};
+                Clipboard.SetText(text);
+                return "Copied. Paste with Ctrl+V in "+family+".";
+            }
+            case "cookiePlan":{
+                var storeId=Str("store");var key=Str("key");
+                var matches=cookies.Candidates(storeId,key);
+                if(verify)return new{running=true,matches};
+                var item=cookies.Saved(storeId,key,Str("revision"));
+                if(item==null)return new{absent=true};
+                return new{running=CookieDisk.Running(item.Store),matches};
+            }
+            case "cookieSavedRemove":{
+                var item=cookies.Saved(Str("store"),Str("key"),Str("revision"));
+                if(item==null)return "The cookie was already absent.";
+                if(CookieDisk.Running(item.Store))return "Close the browser first. No changes made.";
+                var c=item.Row;
+                if(!Yes(w,$"Remove this saved cookie permanently?\n\nProfile: {item.Store.Label}\nSite: {c.Domain}\nName: {c.Name}\nContext: {c.Partition}\n\nWatchtower will change one record in the closed browser’s cookie database. This may sign you out or reset privacy choices. Keep the browser closed until the result appears."))return "Removal cancelled.";
+                return await Task.Run(()=>cookies.RemoveSaved(item));
+            }
+            case "cookieCandidates":return cookies.Candidates(Str("store"),Str("key"));
             case "init": return new {view=w.View,main=w==Application.Current.MainWindow,pinned=w.Topmost,version=Program.Release,companion=engine.Companion};
             case "view":
                 if(Views.Contains(Str("view"))) w.View=Str("view");
@@ -372,6 +425,7 @@ internal sealed partial class Desktop : IDisposable
     static bool Yes(Window parent,string prompt) => MessageBox.Show(parent,prompt,"Watchtower",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)==MessageBoxResult.Yes;
     public void Dispose()
     {
+        cookies.Dispose();
         engine.Alarm-=OnAlarm;
         tray.Visible=false;
         tray.Dispose();

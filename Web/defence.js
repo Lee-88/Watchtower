@@ -229,7 +229,7 @@ function advisoryDetails(i){
 }
 async function defenceAction(name,b){
   switch(name){
-    case 'handover':modal('One recorder, shared history',`<p>An earlier copy records the journal and handles optional sensors. This release monitors hardware and port activity independently. While it is a companion, those findings appear in Hardware health and Port activity without adding alerts to the shared journal.</p>
+    case 'handover':modal('One recorder, shared history',`<p>An earlier copy records the journal and handles optional sensors. This release monitors cookies, hardware and port activity independently. While it is a companion, those findings appear in Hardware health and Port activity without adding alerts to the shared journal.</p>
       <p>Keep both open as long as you like. After the earlier app closes, this version automatically takes over. A brief gap is possible. The next start at sign-in uses the version you explicitly selected in Controls.</p>${link('health','Check recording status')}`);break;
     case 'recheck':toast(await call('recheck'));setTimeout(()=>refresh(true),900);break;
     case 'check-detail':checkDetails(b.dataset.check);break;

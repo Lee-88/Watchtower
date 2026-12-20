@@ -13,6 +13,13 @@
 <script defer src="hardware.js"></script>
 <link rel="stylesheet" href="pulse.css">
 <script defer src="pulse.js"></script>
+<link rel="stylesheet" href="cookies.css">
+<script defer src="saved.js"></script>
+<script defer src="removal.js"></script>
+<script defer src="cookies.js"></script>
+<link rel="stylesheet" href="navigation.css">
+<script defer src="selection.js"></script>
+<script defer src="navigation.js"></script>
 <script defer src="app.js"></script>
 </head>
 <body>
@@ -33,7 +40,8 @@
 <div class="right">
   <header>
     <button id="menu-btn" class="iconbtn" data-action="sidebar" title="Toggle navigation"></button>
-    <div class="crumb"><span id="section"></span><span id="crumb"></span></div>
+    <button id="nav-back" class="iconbtn" title="Back (Alt + Left)" aria-label="Go back" disabled></button>
+    <div class="crumb"><span id="section"></span><button id="crumb"></button><span id="nav-child"></span></div>
     <div class="tools">
       <button class="pill blue" data-action="handover" id="companion" hidden>Companion</button>
       <span id="status" class="live">Starting</span>

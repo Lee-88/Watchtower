@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Watchtower Cookie Monitor",
+  "version": "1.5.0",
+  "description": "Local cookie metadata and confirmed cookie removal for Watchtower Desktop.",
+  "permissions": ["cookies", "nativeMessaging", "storage", "alarms"],
+  "host_permissions": ["http://*/*", "https://*/*"],
+  "background": {"service_worker": "worker.js"},
+  "action": {"default_title": "Connect to Watchtower"},
+  "incognito": "not_allowed",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAmnj0JVXR7ioLAERsY/OAp4wuzaLpSDBqlm/ZjRyASMfY38E9o/gTS2a8ny5KaeXE971Xp/aPXriXLhklwPW8FXMpdz/Sdb2MsRzpzo8DRpVElaEdFVYC/vm3SEWVKk2Vqk70gZ9iuJq6GriRH7QeBen+zuZGsuJe6sGYuGKW0zMQFVyITkIr5eavgLLQH/0kr5s2D0udmlAxsBVDvcM1hn/JdrQGTqGvw1AHuVIiSO47+Zpe60HYHtOIcODDKGpgM3lX5T+OAzffnJXywKP4qrFoCfCGAsmRPxdXUBR9IZUrTr0rMCR1c64u6Z2lw+oX0JDIsQDuIFPeiW6XI8q6lQIDAQAB"
+}
