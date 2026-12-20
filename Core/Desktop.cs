@@ -30,6 +30,10 @@ internal static partial class Program
         var app=new Application { ShutdownMode=ShutdownMode.OnMainWindowClose };
         try
         {
+            if(args is ["--documentation"]){
+                Desktop.ReadGuide(app,dir);
+                return;
+            }
             // A separate per-release UI lock permits the original dashboard to
             // continue recording during a side-by-side upgrade.
             using var lease = new FileStream(Path.Combine(dir,$"dashboard-{Release}.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
@@ -125,7 +129,107 @@ internal sealed partial class Desktop : IDisposable
     readonly Task<CoreWebView2Environment> environment;
     readonly Forms.NotifyIcon tray = new();
     readonly List<PanelWindow> panels=[];
-    readonly Dictionary<string,(byte[] Bytes,string Type)> files=[];
+    PanelWindow? guideWindow;
+    static byte[] GuideData(string topic)
+    {
+        var assembly=typeof(Desktop).Assembly;
+        var chapters=new Dictionary<string,string>();
+        foreach(var key in Views.Append("README")){
+            using var reader=new StreamReader(assembly.GetManifestResourceStream($"Watchtower.Documentation.{key}.md")
+                ?? throw new InvalidDataException("Missing documentation for "+key));
+            chapters[key]=reader.ReadToEnd();
+        }
+        return System.Text.Encoding.UTF8.GetBytes("const guideData="+JsonSerializer.Serialize(new{topic,chapters,version=Program.Release})+";");
+    }
+    async Task ShowGuide(string topic)
+    {
+        if(!Views.Contains(topic))topic="README";
+        if(guideWindow is {ClosedAlready:false} current){
+            if(current.WindowState==WindowState.Minimized)current.WindowState=WindowState.Maximized;
+            current.Activate();
+            if(current.Browser.CoreWebView2 is {} browser)
+                await browser.ExecuteScriptAsync($"window.openChapter?.({JsonSerializer.Serialize(topic)})");
+            return;
+        }
+        guideWindow=new PanelWindow("Documentation",false){
+            Width=1460,Height=930,WindowState=verify?WindowState.Normal:WindowState.Maximized
+        };
+        Open(guideWindow,guideTopic:topic);
+    }
+    static readonly Dictionary<string,(byte[] Bytes,string Type)> files=LoadAssets();
+    static Dictionary<string,(byte[] Bytes,string Type)> LoadAssets()
+    {
+        Dictionary<string,(byte[] Bytes,string Type)> files=[];
+        foreach(var name in new[] {"index.html","menu.js","guide.html","guide.css","guide.js","styles.css","app.js","icons.js","defence.js","defence.css","coverage.js","hardware.js","hardware.css","pulse.js","pulse.css","navigation.js","selection.js","navigation.css","saved.js","removal.js","cookies.js","cookies.css"})
+        {
+            using var resource=Assembly.GetExecutingAssembly().GetManifestResourceStream("Watchtower.Web."+name)
+                ?? throw new InvalidDataException("Missing UI resource "+name);
+            using var ms=new MemoryStream();
+            resource.CopyTo(ms);
+            files[Home+(name=="index.html"?"":name)] = (ms.ToArray(),name.EndsWith(".html")?"text/html":name.EndsWith(".css")?"text/css":"application/javascript");
+        }
+        return files;
+    }
+    static Task<CoreWebView2Environment> CreateEnvironment(string dir)=>
+        CoreWebView2Environment.CreateAsync(userDataFolder:Path.Combine(dir,"WebView-"+Program.Release),
+            options:new CoreWebView2EnvironmentOptions { AllowSingleSignOnUsingOSPrimaryAccount=false, AreBrowserExtensionsEnabled=false });
+
+    // A separate reader can run while another copy of the same build records.
+    // It never creates a monitor, opens the activity database or registers app commands.
+    internal static void ReadGuide(Application app,string dir)
+    {
+        var reader=new PanelWindow("Documentation",false){WindowState=WindowState.Maximized};
+        reader.Loaded+=async (_,_)=>{
+            try { await ConnectView(reader,CreateEnvironment(dir),"README"); }
+            catch(Exception ex){
+                if(!reader.ClosedAlready){
+                    MessageBox.Show(reader,ex.GetBaseException().Message,"Watchtower documentation");
+                    reader.Close();
+                }
+            }
+        };
+        app.Run(reader);
+    }
+    static async Task<CoreWebView2?> ConnectView(PanelWindow w,Task<CoreWebView2Environment> environment,string? guideTopic)
+    {
+        bool guide=guideTopic!=null;
+        string target=guide?Home+"guide.html":Home;
+        var env=await environment;
+        if (w.ClosedAlready) return null;
+        await w.Browser.EnsureCoreWebView2Async(env);
+        if (w.ClosedAlready) return null;
+        var core=w.Browser.CoreWebView2;
+        var s=core.Settings;
+        s.AreDevToolsEnabled=false;
+        s.AreDefaultContextMenusEnabled=false;
+        s.AreHostObjectsAllowed=false;
+        s.AreDefaultScriptDialogsEnabled=false;
+        s.IsStatusBarEnabled=false;
+        s.IsPasswordAutosaveEnabled=false;
+        s.IsGeneralAutofillEnabled=false;
+        s.AreBrowserAcceleratorKeysEnabled=false;
+        s.IsWebMessageEnabled=!guide;
+        core.NavigationStarting+=(_,e)=>e.Cancel=e.Uri!=target;
+        core.NewWindowRequested+=(_,e)=>e.Handled=true;
+        core.PermissionRequested+=(_,e)=>e.State=CoreWebView2PermissionState.Deny;
+        core.DownloadStarting+=(_,e)=>e.Cancel=true;
+        core.AddWebResourceRequestedFilter("*",CoreWebView2WebResourceContext.All,CoreWebView2WebResourceRequestSourceKinds.All);
+        core.WebResourceRequested+=(_,e)=>
+        {
+            const string headers="Cache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nContent-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+            if(guide && e.Request.Uri==Home+"guide-data.js"){
+                e.Response=env.CreateWebResourceResponse(new MemoryStream(GuideData(guideTopic!),false),200,"OK","Content-Type: application/javascript; charset=UTF-8\r\n"+headers);
+                return;
+            }
+            e.Response=files.TryGetValue(e.Request.Uri,out var file)
+                ? env.CreateWebResourceResponse(new MemoryStream(file.Bytes,false),200,"OK","Content-Type: "+file.Type+"; charset=UTF-8\r\n"+headers)
+                : env.CreateWebResourceResponse(null,403,"Forbidden",headers);
+        };
+        core.ProcessFailed+=(_,e)=> { if (!w.ClosedAlready && e.ProcessFailedKind==CoreWebView2ProcessFailedKind.RenderProcessExited) core.Reload(); };
+        // The guide has no privileged message handler or dashboard data.
+        if(guide){core.Navigate(target);return null;}
+        return core;
+    }
     Window? popup;
     bool showingCritical;
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -138,16 +242,7 @@ internal sealed partial class Desktop : IDisposable
         this.dir=dir;
         this.verify=verify;
         cookies=new(dir,verify);
-        foreach(var name in new[] {"index.html","styles.css","app.js","icons.js","defence.js","defence.css","coverage.js","hardware.js","hardware.css","pulse.js","pulse.css","navigation.js","selection.js","navigation.css","saved.js","removal.js","cookies.js","cookies.css"})
-        {
-            using var resource=Assembly.GetExecutingAssembly().GetManifestResourceStream("Watchtower.Web."+name)
-                ?? throw new InvalidDataException("Missing UI resource "+name);
-            using var ms=new MemoryStream();
-            resource.CopyTo(ms);
-            files[Home+(name=="index.html"?"":name)] = (ms.ToArray(),name.EndsWith(".html")?"text/html":name.EndsWith(".css")?"text/css":"application/javascript");
-        }
-        environment=CoreWebView2Environment.CreateAsync(userDataFolder:Path.Combine(dir,"WebView-"+Program.Release),
-            options:new CoreWebView2EnvironmentOptions { AllowSingleSignOnUsingOSPrimaryAccount=false, AreBrowserExtensionsEnabled=false });
+        environment=CreateEnvironment(dir);
         if (verify) return;
         tray.Icon=Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath!) ?? Drawing.SystemIcons.Shield;
         tray.Text="Watchtower "+Program.Release+" · Host security";
@@ -207,12 +302,16 @@ internal sealed partial class Desktop : IDisposable
             popup.Show();
         }));
     }
-    public async void Open(PanelWindow w,SavedWindow? layout=null)
+    public async void Open(PanelWindow w,SavedWindow? layout=null,string? guideTopic=null)
     {
         try
         {
-            panels.Add(w);
-            w.Closed+=(_,_)=>panels.Remove(w);
+            bool guide=guideTopic!=null;
+            if(guide)w.Closed+=(_,_)=>guideWindow=null;
+            else{
+                panels.Add(w);
+                w.Closed+=(_,_)=>panels.Remove(w);
+            }
             if(verify)
             {
                 if(!w.ShowActivated && w.WindowState==WindowState.Maximized)
@@ -227,32 +326,8 @@ internal sealed partial class Desktop : IDisposable
             if(layout!=null)w.WindowState=WindowState.Normal;
             w.Show();
             if(layout!=null)Place(w,layout);
-            var env=await environment;
-            if (w.ClosedAlready) return;
-            await w.Browser.EnsureCoreWebView2Async(env);
-            if (w.ClosedAlready) return;
-            var core=w.Browser.CoreWebView2;
-            var s=core.Settings;
-            s.AreDevToolsEnabled=false;
-            s.AreDefaultContextMenusEnabled=false;
-            s.AreHostObjectsAllowed=false;
-            s.AreDefaultScriptDialogsEnabled=false;
-            s.IsStatusBarEnabled=false;
-            s.IsPasswordAutosaveEnabled=false;
-            s.IsGeneralAutofillEnabled=false;
-            s.AreBrowserAcceleratorKeysEnabled=false;
-            core.NavigationStarting+=(_,e)=>e.Cancel=e.Uri!=Home;
-            core.NewWindowRequested+=(_,e)=>e.Handled=true;
-            core.PermissionRequested+=(_,e)=>e.State=CoreWebView2PermissionState.Deny;
-            core.DownloadStarting+=(_,e)=>e.Cancel=true;
-            core.AddWebResourceRequestedFilter("*",CoreWebView2WebResourceContext.All,CoreWebView2WebResourceRequestSourceKinds.All);
-            core.WebResourceRequested+=(_,e)=>
-            {
-                const string headers="Cache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nContent-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
-                e.Response=files.TryGetValue(e.Request.Uri,out var file)
-                    ? env.CreateWebResourceResponse(new MemoryStream(file.Bytes,false),200,"OK","Content-Type: "+file.Type+"; charset=UTF-8\r\n"+headers)
-                    : env.CreateWebResourceResponse(null,403,"Forbidden",headers);
-            };
+            var core=await ConnectView(w,environment,guideTopic);
+            if(core==null)return;
             // Do not run dialogs or a nested message loop inside a WebView callback.
             core.WebMessageReceived+=(_,e)=>
             {
@@ -262,7 +337,6 @@ internal sealed partial class Desktop : IDisposable
             };
             w.StateChanged+=(_,_)=>SetVisibility(w);
             w.IsVisibleChanged+=(_,_)=>SetVisibility(w);
-            core.ProcessFailed+=(_,e)=> { if (!w.ClosedAlready && e.ProcessFailedKind==CoreWebView2ProcessFailedKind.RenderProcessExited) core.Reload(); };
             core.Navigate(Home);
 #if DEBUG
             if (verify && w==Application.Current.MainWindow) await Verify(w);
@@ -297,6 +371,7 @@ internal sealed partial class Desktop : IDisposable
         string Str(string name)=>p.GetProperty(name).GetString()!;
         switch(cmd)
         {
+            case "documentation":await ShowGuide(Str("topic"));return null;
             case "cookieBatch":return await ReviewBatch(w,p);
             case "cookieBatchState":return cookies.BatchState(Str("store"));
             case "cookieReviewed":cookies.Acknowledge(p.GetProperty("at").GetInt64());return null;

@@ -47,6 +47,7 @@ internal sealed partial class Desktop
         await Task.Delay(600);
         if(await b.ExecuteScriptAsync("document.querySelector('[data-action=save]')?.disabled")!="true")
             throw new InvalidOperationException("Settings changed while another collector held the lock.");
+        await VerifyGuide(b);
         long lastWrite=Earlier.Current.ObserveStats().LastWrite!.Value;
         Earlier.Dispose();
         Earlier=null;

@@ -76,6 +76,25 @@ $doc = Join-Path $out 'docs'
 New-Item -ItemType Directory -Path $doc -Force | Out-Null
 Copy-Item -Path 'docs\*.md' -Destination $doc -Force
 
+# The same chapter files render on GitHub, inside the desktop and in a standalone offline browser.
+$guide = Join-Path $out 'Documentation'
+New-Item -ItemType Directory -Path $guide -Force | Out-Null
+Copy-Item -LiteralPath Web/guide.html -Destination (Join-Path $guide 'index.html') -Force
+Copy-Item -LiteralPath Web/styles.css,Web/guide.css,Web/icons.js,Web/menu.js,Web/guide.js -Destination $guide -Force
+$chapters = @{}
+foreach ($chapter in Get-ChildItem -LiteralPath Documentation -Filter '*.md' -File) {
+    $chapters[$chapter.BaseName] = Get-Content -LiteralPath $chapter.FullName -Raw -Encoding utf8
+    Copy-Item -LiteralPath $chapter.FullName -Destination $guide -Force
+}
+$menuText = Get-Content Web/menu.js -Raw -Encoding utf8
+$views = @([regex]::Matches($menuText, "(?m)^  ([a-z]+):\[") | ForEach-Object { $_.Groups[1].Value })
+foreach ($key in ($views + 'README')) {
+    if (!$chapters.ContainsKey($key)) { throw "Missing guide chapter for $key" }
+}
+if ($chapters.Count -ne ($views.Count + 1)) { throw 'Guide chapters and navigation do not match.' }
+$guideData = @{topic='README';version=$version;chapters=$chapters} | ConvertTo-Json -Compress -Depth 4
+Set-Content -LiteralPath (Join-Path $guide 'guide-data.js') -Value ('const guideData=' + $guideData + ';') -Encoding utf8
+
 $license = Join-Path $out 'notices'
 New-Item -ItemType Directory -Path $license -Force | Out-Null
 $folders = (Get-Content -LiteralPath obj/project.assets.json -Raw | ConvertFrom-Json).packageFolders.PSObject.Properties.Name

@@ -38,7 +38,7 @@ if($PrepareOnly){
         }
     }
     $files=@(Invoke-WatchtowerGit ls-files --cached --others --exclude-standard)
-    $allow='^(?:BrowserLink/(?:manifest\.json|firefox\.json|worker\.js)|Core/[^/]+\.cs|Sensors/[^/]+\.cs|Tests/(?:CookieWorker\.js|[^/]+\.cs|Tests\.csproj|packages\.lock\.json)|Web/[^/]+\.(?:js|css|html)|docs/[^/]+\.md|\.gitignore|AGENTS\.md|Build\.ps1|Publish\.ps1|NuGet\.Config|packages\.lock\.json|Program\.cs|README\.md|LICENSE|banner\.jpeg|THIRD-PARTY\.txt|Watchtower\.(?:ico|csproj))$'
+    $allow='^(?:BrowserLink/(?:manifest\.json|firefox\.json|worker\.js)|Core/[^/]+\.cs|Sensors/[^/]+\.cs|Tests/(?:CookieWorker\.js|[^/]+\.cs|Tests\.csproj|packages\.lock\.json)|Web/[^/]+\.(?:js|css|html)|(?:docs|Documentation)/[^/]+\.md|\.gitignore|AGENTS\.md|Build\.ps1|Publish\.ps1|NuGet\.Config|packages\.lock\.json|Program\.cs|README\.md|LICENSE|banner\.jpeg|THIRD-PARTY\.txt|Watchtower\.(?:ico|csproj))$'
     foreach($path in $files){
         if($path -notmatch $allow){throw "Review unexpected repository path before publishing: $path"}
         if(!(Test-Path -LiteralPath $path)){continue}

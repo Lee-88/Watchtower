@@ -57,7 +57,7 @@ Discovery covers common profile locations under the current Windows account. Cus
 
 ## Optional live access
 
-Choose **Optional live access** to connect this installation. If the Firefox add-on is already installed, select **Connect Watchtower 1.5.0**, approve the switch and toggle Watchtower Cookie Monitor off and on under **Ctrl+Shift+A → Extensions**. You can leave the old Watchtower recorder running during the switch.
+Choose **Optional live access** to connect this installation. If the Firefox add-on is already installed, select **Connect Watchtower 1.5.1**, approve the switch and toggle Watchtower Cookie Monitor off and on under **Ctrl+Shift+A → Extensions**. You can leave the old Watchtower recorder running during the switch.
 
 For new installations, expand **First-time setup for live access**. The development add-on requires broad permissions. Firefox temporary installations end when Firefox exits. You can continue to remove saved cookies without reinstalling the add-on. To disconnect, use **Disconnect all browsers** and remove the extension from each browser.
 

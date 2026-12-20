@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Watchtower · Documentation</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="guide.css">
+<script defer src="icons.js"></script>
+<script defer src="menu.js"></script>
+<script defer src="guide-data.js"></script>
+<script defer src="guide.js"></script>
+</head>
+<body>
+<aside>
+  <div class="wordmark"></div>
+  <nav id="menu" aria-label="Guide chapters"></nav>
+  <div class="sidebottom"><div class="device" id="edition"></div></div>
+</aside>
+<div class="right">
+  <header>
+    <button class="iconbtn" id="sidebar" aria-label="Toggle navigation"></button>
+    <button class="iconbtn" id="back" title="Back (Alt + Left)" aria-label="Back"></button>
+    <div class="crumb"><button class="link" data-go="README">Documentation</button><span id="where"></span></div>
+    <div class="tools"><label class="lookup"><input type="search" id="find" autocomplete="off" spellcheck="false" placeholder="Search all chapters" aria-label="Search all chapters" maxlength="90"><kbd>Ctrl K</kbd></label></div>
+  </header>
+  <main aria-label="Documentation">
+    <div id="manual"></div>
+    <div id="results" hidden></div>
+  </main>
+</div>
+</body>
+</html>

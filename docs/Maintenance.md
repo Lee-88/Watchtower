@@ -1,5 +1,11 @@
 # Maintain Watchtower
 
+## Update the documentation
+
+Edit the matching Markdown page in `Documentation`. Each filename is the dashboard view ID followed by `.md`. Keep a single heading and short introduction. Use second-level headings for topics and third-level headings for detailed explanations. Separate paragraphs and lists with blank lines. The reader supports bold text, inline code, links to sibling chapters, simple lists and single-paragraph tips starting with `> `. A tip starting with `> **Caution**` receives warning styling. Avoid raw HTML, tables and external links in chapter text.
+
+For a new view update the view list in the desktop, `Web/menu.js` and the Markdown index, then add a chapter. Build.ps1 checks menu coverage and generates the standalone reader. The desktop reads embedded resources so modifying a local Markdown file does not change an installed app. Do not hand-edit generated assets. Run desktop verification before packaging and check both the offline index and GitHub links.
+
 ## Cookie monitor
 
 Review **Browser coverage** after browser updates. A locked or unsupported profile limits visibility. Check watched privacy choices directly with the relevant service. Use **Get tracker list** or **Refresh list** to update the optional domain data manually. See the [cookie guide](Cookies.md) for retention, extension permissions and removal safeguards.
@@ -52,7 +58,7 @@ The script expects a local .NET 10 SDK in .tools or on PATH. If necessary, the f
 .\Build.ps1 -GetSdk -CheckUpdates
 ~~~
 
-Build.ps1 uses a locked NuGet restore, lists known package vulnerabilities including transitive dependencies, runs the release tests, publishes **dist\Watchtower-1.5.0** and creates **dist\Watchtower-1.5.0-win-x64.zip** for this release. It also produces SHA256SUMS.txt for the unpacked application. Compare checksums with a trusted copy. Local checksums alone do not authenticate the publisher.
+Build.ps1 uses a locked NuGet restore, lists known package vulnerabilities including transitive dependencies, runs the release tests, publishes **dist\Watchtower-1.5.1** and creates **dist\Watchtower-1.5.1-win-x64.zip** for this release. It also produces SHA256SUMS.txt for the unpacked application. Compare checksums with a trusted copy. Local checksums alone do not authenticate the publisher.
 
 Audit coverage tests exercise subscription errors, incomplete settings, mock policy reports and log samples. They never request elevation. To validate the optional Windows approval path manually, compare its four time-stamped results with a separate approved auditpol /get query in an English Windows test environment. Check that cancellation leaves event collection active.
 

@@ -1,5 +1,9 @@
 # Watchtower user guide
 
+## Find help
+
+Choose **Documentation** below **Controls** to open the [chapter index](../Documentation/README.md). Press **F1** for help with your current page, or choose **Documentation** inside Controls for the [settings reference](../Documentation/controls.md). Search across chapters with **Ctrl + K**. The guide opens maximised. Scroll through all chapters without expanding anything, or jump to a heading from the chapter outline. Back restores your previous reading position. The guide works without internet access. Run `Watchtower.exe --documentation` to open just the reader, even if the dashboard is already running.
+
 ## Go back
 
 Use the arrow at the top left of the page, your mouse Back button or **Alt + Left**. Each window remembers its recent views and filters until you close it. Back closes an open details panel first. In **Cookie monitor → Watching**, click **Cookie monitor** in the header to return to your previous list. Returning does not restore a deletion selection.

@@ -4,9 +4,13 @@
 
 Watchtower is a desktop monitor for Windows x64. It brings browser cookies, network traffic, inbound port activity, Windows security events and drive health into one dashboard. Open individual views in separate windows to follow live activity while you work.
 
-**[Download for Windows x64](https://github.com/Lee-88/Watchtower/releases/latest)** · [User guide](docs/User-guide.md) · [Release history](https://github.com/Lee-88/Watchtower/releases)
+**[Download for Windows x64](https://github.com/Lee-88/Watchtower/releases/latest)** · [Documentation](Documentation/README.md) · [User guide](docs/User-guide.md) · [Release history](https://github.com/Lee-88/Watchtower/releases)
 
-## New in 1.5 · Cookie monitor
+## New in 1.5.1 · In-app documentation
+
+Choose **Documentation** below **Controls** to search the offline guide, or press **F1** for help with the current screen. You can also [read the guide on GitHub](Documentation/README.md).
+
+## Cookie monitor
 
 Open **Monitor → Cookie monitor** to see which supported browser profiles are available. Choose a profile to review sites, likely cookie purposes, privacy impact and expiry. Select an unavailable profile for an explanation.
 
@@ -25,12 +29,12 @@ Impact ratings are estimates. Watchtower does not block cookies or verify your c
 
 The portable build includes .NET 10 and requires the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). Monitoring runs while the app is open and the PC is awake.
 
-Upgrading from 1.4? Extract 1.5 to a separate folder and follow the [recorder handover guide](docs/User-guide.md#keep-monitoring-during-an-upgrade).
+Upgrading from an earlier version? Extract 1.5.1 to a separate folder and follow the [recorder handover guide](docs/User-guide.md#keep-monitoring-during-an-upgrade).
 
-Version 1.5.0 is unsigned. Windows may show an unknown publisher warning. To verify your download, open PowerShell in the download folder and compare the result with the SHA-256 value in the release notes. If the values differ, do not run the file.
+Version 1.5.1 is unsigned. Windows may show an unknown publisher warning. To verify your download, open PowerShell in the download folder and compare the result with the SHA-256 value in the release notes. If the values differ, do not run the file.
 
 ```powershell
-Get-FileHash .\Watchtower-1.5.0-win-x64.zip -Algorithm SHA256
+Get-FileHash .\Watchtower-1.5.1-win-x64.zip -Algorithm SHA256
 ```
 
 ## What you can investigate

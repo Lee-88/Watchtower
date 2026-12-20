@@ -1,7 +1,6 @@
 'use strict';
 const $ = s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)];
 const esc = a=>String(a??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const icon=(name)=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${icons[name]||icons.activity}</svg>`;
 const button=(act,label,ico,extra='')=>`<button class="btn ${extra}" data-action="${act}">${ico?icon(ico):''}${label}</button>`;
 const link=(view,label)=>`<button class="link" data-go="${view}">${label}${icon('chevron-right')}</button>`;
 const badge=(state,label)=>`<span class="pill ${state==='notice'?'noticelevel':esc(state)}"><i class="dot"></i>${esc(label||cap(state))}</span>`;
@@ -20,26 +19,6 @@ const bytes=(n,rate=false)=>n==null?'—':quantity(n).join(' ')+(rate?'/s':'');
 const duration=n=>n<59.5?Math.round(Math.max(0,n))+'s':n<3600?Math.floor(Math.round(n)/60)+'m '+Math.round(n)%60+'s':Math.floor(n/3600)+'h '+Math.floor((n%3600)/60)+'m';
 const endpoint=(ip,port)=>ip?(ip.includes(':')?'['+ip+']':ip)+':'+port:'—';
 const palette=['#4ee1b1','#61aaff','#b29afa','#f0b965','#5e798f'];
-const titles={
-  overview:['Monitor','Overview','layout-dashboard','Security overview',''],
-  defence:['Monitor','Defence centre','shield-check','Defence centre','What Windows allows on this computer and what you can do next.'],
-  hardware:['Monitor','Hardware health','hard-drive','Hardware health','Windows reports on drives, hardware faults and unexpected shutdowns. No drive scans or test writes.'],
-  cookies:['Monitor','Cookie monitor','fingerprint','Cookie monitor','Browser profiles, privacy impact and returning trackers · local observations only'],
-  pulse:['Monitor','Port activity','radar','Port activity','Incoming activity on this PC · last 15 minutes'],
-  ports:['Monitor','Port review','ethernet-port','Port review','See which apps are waiting for connections and what changed. Select a row for a plain-language explanation.'],
-  advisories:['Monitor','Advisories','book-open','Security advisories','Check public guidance and plan updates. An advisory does not mean this computer is affected.'],
-  connections:['Monitor','Connections','waypoints','Connections','Live TCP peers, listening ports and bound UDP sockets. Select a row to inspect the owner.'],
-  traffic:['Monitor','Traffic history','chart-area','Traffic history','Compare interface traffic, browser transfers and active keyboard seconds on the same timeline.'],
-  packets:['Monitor','Packet counts','boxes','Packet counts','Interface packet totals per interval, including unicast and non-unicast traffic. Select an interval to see matching transfers.'],
-  transfers:['Monitor','Transfer catalog','layers','Transfer catalog','TCP and UDP send and receive events grouped by process, direction and endpoint every two seconds.'],
-  alerts:['Investigate','Alerts','shield-alert','Alerts','High and critical observations. Open an alert to review the evidence and next steps.'],
-  remote:['Investigate','Remote access','monitor-dot','Remote access','Remote sessions, sign-ins, share checks and connections that warrant review.'],
-  files:['Investigate','File activity','folder-open','File activity','Folder notifications show changes. Windows auditing can also identify access by a user or process.'],
-  journal:['Investigate','Event journal','scroll-text','Event journal','Search the local timeline by application, event ID, file path or address.'],
-  devices:['System','Network devices','network','Network devices','Active adapters and the Windows neighbor cache. Entries may be stale and do not cover every device on your network.'],
-  health:['System','Sensor health','activity','Sensor health','Current coverage and gaps for this Windows session. Limited visibility affects what the monitor can detect.'],
-  controls:['System','Controls','sliders-horizontal','Monitoring controls','Preferences are local to this Windows account. Changes apply when saved.']
-};
 const periods=[[300,'5 min'],[3600,'1 hour'],[86400,'24 hours'],[604800,'7 days'],[2592000,'30 days']];
 let seq=0,waiting=new Map(),view='overview',frame=null,series=[],entries=[],query={},seconds=300,until=0,
     generation=0,reading=false,paused=false,prefs=null,rows=[],isMain=true,toastTimer,searchTimer,plotDefs=[],pendingLookup=0,liveStream=[],currentModal;
@@ -63,12 +42,7 @@ function call(cmd,data={}){
 }
 function toast(text,bad=false){clearTimeout(toastTimer);let el=$('#toast');el.hidden=false;el.textContent=String(text);el.className=bad?'bad':'';toastTimer=setTimeout(()=>el.hidden=true,bad?9000:4000)}
 function buildNav(){
-  let section='',s='';
-  for(const [id,[group,label,ico]] of Object.entries(titles)){
-    if(group!==section){s+=`<div class="label">${group}</div>`;section=group}
-    s+=`<button data-go="${id}">${icon(ico)}${label}${id==='alerts'?'<span class="badge">0</span>':''}</button>`;
-  }
-  $('#menu').innerHTML=s;
+  renderMenu();
   for(const [id,name] of Object.entries({'menu-btn':'panel-left',pin:'pin',pause:'pause',tray:'minimize-2',layout:'columns-3',pop:'panels-top-left'}))$('#'+id).innerHTML=icon(name)+(id==='pop'?'Pop out':'');
 }
 function rangeTabs(){
@@ -125,7 +99,7 @@ function navigate(id,filter='',restore=null){
   if(view==='connections')query.level='active';
   if(restore){query={...restore.query};seconds=restore.seconds;until=restore.until}
   const history=['journal','files','remote','transfers','alerts'].includes(view);
-  $('#actions').innerHTML=['traffic','packets','overview'].includes(view)?rangeTabs():view==='controls'?button('save','Save preferences','check','primary'):history?button('export','Export page','download'):'';
+  $('#actions').innerHTML=['traffic','packets','overview'].includes(view)?rangeTabs():view==='controls'?button('help-controls','Documentation','book-open')+button('save','Save preferences','check','primary'):history?button('export','Export page','download'):'';
   if(['remote','files','health'].includes(view))$('#actions').insertAdjacentHTML('afterbegin',button('audit-details','Check coverage','activity'));
   $('main').scrollTop=0;plotDefs=[];prefs=null;entries=[];series=[];rows=[];
   $('#content').classList.toggle('overview',view==='overview');
@@ -516,6 +490,7 @@ function pauseIcon(){
 }
 function resetOffset(){query.offset=0;navTitle();generation++;refresh(true)}
 async function act(name,b){
+  if(name==='documentation'||name==='help-controls')return call('documentation',{topic:name==='help-controls'?'controls':'README'});
   if(name.startsWith('ck-'))return cookieAction(name,b);
   if(name.startsWith('pa-'))return pulseAction(name,b);
   if(name.startsWith('hw-'))return hardwareAction(name,b);
@@ -590,6 +565,7 @@ document.addEventListener('click',async e=>{
   }
 });
 document.addEventListener('keydown',e=>{
+  if(e.key==='F1'){e.preventDefault();if(!e.repeat)call('documentation',{topic:view}).catch(e=>toast(e.message,true));return}
   if(e.key==='Enter'&&e.target.matches('tr[data-row],tr[data-interval],tr[data-port],tr[data-advisory]'))e.target.click();
   if(e.key==='Escape'&&innerWidth<=1040)document.body.classList.add('collapsed');
 });
